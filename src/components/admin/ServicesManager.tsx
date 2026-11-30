@@ -35,6 +35,7 @@ const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR', { minimumFractionDi
 /** Como o preço aparece para a cliente no site. */
 function priceLabel(s: Pick<Service, 'category' | 'priceBase' | 'priceType' | 'priceRange' | 'priceDetails' | 'variablePrice'>): string {
   if (s.category === 'cursos' && s.priceBase === 0) return 'Sob consulta';
+  if (s.priceBase === 0 && !s.priceRange && !s.priceDetails) return 'A combinar';
   if (s.priceRange) return `${reais(s.priceRange.min)} a ${reais(s.priceRange.max)}`;
   if (s.priceDetails) return `A partir de ${reais(s.priceDetails.P)} (P ${reais(s.priceDetails.P)} · M ${reais(s.priceDetails.M)} · G ${reais(s.priceDetails.G)})`;
   if (s.variablePrice) return `A partir de ${reais(s.priceBase)}`;

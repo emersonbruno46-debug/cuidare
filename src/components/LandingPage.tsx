@@ -52,6 +52,9 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
     if (service.category === 'cursos' && service.priceBase === 0) {
       return 'Sob consulta';
     }
+    if (service.priceBase === 0 && !service.priceRange && !service.priceDetails) {
+      return 'A combinar';
+    }
     if (service.priceType === 'range' && service.priceRange) {
       return `${formatReais(service.priceRange.min)} a ${formatReais(service.priceRange.max)}`;
     }

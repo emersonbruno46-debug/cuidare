@@ -218,7 +218,7 @@ export const services: Service[] = [
     name: 'Manicure Completa',
     category: 'unhas',
     priceBase: 30,
-    duration: 40,
+    duration: 60,
     description: 'Corte, lixamento, remoção de cutículas e esmaltação das mãos.'
   },
   {
@@ -226,7 +226,7 @@ export const services: Service[] = [
     name: 'Pedicure Completa',
     category: 'unhas',
     priceBase: 30,
-    duration: 40,
+    duration: 60,
     description: 'Cuidado completo dos pés: corte, cuticulagem, lixamento e esmaltação.'
   },
   {
@@ -234,7 +234,7 @@ export const services: Service[] = [
     name: 'Pé e Mão',
     category: 'unhas',
     priceBase: 60,
-    duration: 80,
+    duration: 120,
     description: 'Combo de atendimento completo para mãos e pés na mesma sessão.'
   },
   {
@@ -242,8 +242,16 @@ export const services: Service[] = [
     name: 'Esmaltação em Gel',
     category: 'unhas',
     priceBase: 70,
-    duration: 60,
+    duration: 90,
     description: 'Esmaltação em gel com brilho e duração maior que o esmalte comum.'
+  },
+  {
+    id: 'gel-e-pe',
+    name: 'Esmaltação em Gel + Pé',
+    category: 'unhas',
+    priceBase: 0,
+    duration: 150,
+    description: 'Esmaltação em gel nas mãos e cuidado completo dos pés na mesma sessão.'
   },
   {
     id: 'so-pintar',

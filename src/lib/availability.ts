@@ -74,7 +74,8 @@ export const isProfessionalAvailableForWindow = (
       const rBreakStart = rule.breakStart ? timeToMinutes(rule.breakStart) : null;
       const rBreakEnd = rule.breakEnd ? timeToMinutes(rule.breakEnd) : null;
 
-      if (startMinutes >= rStart && endMinutes <= rEnd) {
+      // rEnd = último horário de início da profissional
+      if (startMinutes >= rStart && startMinutes <= rEnd) {
         if (rBreakStart !== null && rBreakEnd !== null) {
           if (startMinutes < rBreakEnd && endMinutes > rBreakStart) continue;
         }
@@ -220,7 +221,7 @@ export const getProfessionalDaySlots = (
     const breakStart = rule.breakStart ? timeToMinutes(rule.breakStart) : null;
     const breakEnd = rule.breakEnd ? timeToMinutes(rule.breakEnd) : null;
 
-    for (let current = start; current < end; current += rule.slotDuration) {
+    for (let current = start; current <= end; current += rule.slotDuration) {
       const time = minutesToTime(current);
 
       if (breakStart !== null && breakEnd !== null && current >= breakStart && current < breakEnd) {
