@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   DollarSign, Calendar, Users, ArrowLeft,
   AlertCircle, Search, LayoutDashboard,
-  Award, Bell, Menu, Settings, UserCog, LogOut, KeyRound, RefreshCw, Scissors
+  Award, Bell, Menu, Settings, UserCog, LogOut, KeyRound, RefreshCw, Scissors, CalendarOff
 } from 'lucide-react';
 import type { Booking, Client, AuthUser } from '../types';
 import {
@@ -24,12 +24,13 @@ import ClientDetail from './admin/ClientDetail';
 import BusinessSettingsPanel from './admin/BusinessSettingsPanel';
 import StaffManager from './admin/StaffManager';
 import ServicesManager from './admin/ServicesManager';
+import BlocksManager from './admin/BlocksManager';
 
 interface AdminPanelProps {
   currentUser: AuthUser;
 }
 
-type AdminTab = 'dashboard' | 'agenda' | 'clientes' | 'comissoes' | 'configuracoes' | 'staff' | 'servicos';
+type AdminTab = 'dashboard' | 'agenda' | 'bloqueios' | 'clientes' | 'comissoes' | 'configuracoes' | 'staff' | 'servicos';
 
 const Logo = () => (
   <div className="w-8 h-8 rounded-lg bg-[#29231F] flex items-center justify-center text-white font-bold text-sm">C</div>
@@ -179,6 +180,7 @@ export default function AdminPanel({ currentUser }: AdminPanelProps) {
   const navItems: { id: AdminTab; name: string; icon: typeof LayoutDashboard; adminOnly?: boolean }[] = [
     { id: 'dashboard' as AdminTab, name: 'Visão Geral', icon: LayoutDashboard },
     { id: 'agenda' as AdminTab, name: 'Agenda Geral', icon: Calendar },
+    { id: 'bloqueios' as AdminTab, name: 'Folgas & Bloqueios', icon: CalendarOff },
     { id: 'clientes' as AdminTab, name: 'Base de Clientes', icon: Users },
     { id: 'comissoes' as AdminTab, name: 'Produção & Comissões', icon: DollarSign },
     { id: 'staff' as AdminTab, name: 'Equipe', icon: UserCog, adminOnly: true },
@@ -574,6 +576,10 @@ export default function AdminPanel({ currentUser }: AdminPanelProps) {
             {activeTab === 'staff' && isAdmin && <StaffManager />}
 
             {activeTab === 'servicos' && isAdmin && <ServicesManager />}
+
+            {activeTab === 'bloqueios' && (
+              <BlocksManager ownProfessionalId={!isAdmin ? currentUser.professionalId : undefined} />
+            )}
 
             {/* CONFIGURAÇÕES */}
             {activeTab === 'configuracoes' && isAdmin && <BusinessSettingsPanel />}

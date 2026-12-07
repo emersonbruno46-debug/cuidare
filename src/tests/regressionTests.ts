@@ -21,6 +21,7 @@ import {
 } from '../lib/availability';
 
 import { normalizeText, serviceMatchesQuery } from '../lib/searchUtils';
+import { planBlockDays } from '../lib/blocks';
 import { services } from '../data/servicesData';
 import { professionals } from '../data/professionalsData';
 import type { Booking, Professional, Service } from '../types';
@@ -227,6 +228,27 @@ assert(serviceMatchesQuery(ciliosService, 'lash'), 'Alias "lash" encontra proced
 const sobrancelhaService = services.find(s => s.category === 'sobrancelhas')!;
 assert(serviceMatchesQuery(sobrancelhaService, 'sobrancelha'), '"sobrancelha" sem s encontra serviços de sobrancelhas');
 assert(serviceMatchesQuery(sobrancelhaService, 'henna'), '"henna" encontra serviços de sobrancelha com henna');
+
+// ──────────────────────────────────────────────────────
+// FOLGAS E BLOQUEIOS DE UMA PROFISSIONAL
+// ──────────────────────────────────────────────────────
+const umDia = planBlockDays({ from: '2026-12-14', to: '2026-12-14', allDay: true });
+assert(!umDia.error && umDia.dates.join() === '2026-12-14', 'Folga de um dia gera só esse dia');
+
+const ferias = planBlockDays({ from: '2026-12-21', to: '2026-12-24', allDay: true });
+assert(ferias.dates.join() === '2026-12-21,2026-12-22,2026-12-23,2026-12-24', 'Férias de 21 a 24 geram os 4 dias');
+
+const invertido = planBlockDays({ from: '2026-12-24', to: '2026-12-21', allDay: true });
+assert(!!invertido.error && invertido.dates.length === 0, 'Data final antes da inicial é recusada');
+
+const horarioErrado = planBlockDays({ from: '2026-12-14', to: '2026-12-14', allDay: false, startTime: '15:00', endTime: '14:00' });
+assert(!!horarioErrado.error, 'Horário final antes do inicial é recusado');
+
+const meioPeriodo = planBlockDays({ from: '2026-12-14', to: '2026-12-14', allDay: false, startTime: '13:00', endTime: '17:00' });
+assert(!meioPeriodo.error && meioPeriodo.dates.length === 1, 'Bloqueio de 13:00 às 17:00 é aceito');
+
+const longo = planBlockDays({ from: '2026-12-01', to: '2027-04-30', allDay: true });
+assert(!!longo.error, 'Período acima de 90 dias é recusado');
 
 // ──────────────────────────────────────────────────────
 // RELATÓRIO FINAL DOS TESTES
