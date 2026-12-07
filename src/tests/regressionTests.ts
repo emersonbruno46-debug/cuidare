@@ -155,17 +155,17 @@ const isAvailableBeforeBreak = isProfessionalAvailableForWindow(
 );
 assert(isAvailableBeforeBreak, 'Procedimento de 30 min às 11:00 encerra às 11:30 e é aceito');
 
-// Último horário de início (19:30): o serviço pode começar às 19:30 e terminar depois
+// Último horário de início (20:00): o serviço pode começar às 20:00 e terminar depois
 const isAvailableLastStart = isProfessionalAvailableForWindow(
-  'maisa', '2026-10-29', timeToMinutes('19:30'), 60, []
+  'maisa', '2026-10-29', timeToMinutes('20:00'), 60, []
 );
-assert(isAvailableLastStart, 'Procedimento de 60 min às 19:30 (último início) é aceito');
+assert(isAvailableLastStart, 'Procedimento de 60 min às 20:00 (último início) é aceito');
 
 // Começar depois do último horário de início -> recusado
 const isAvailablePastClose = isProfessionalAvailableForWindow(
-  'maisa', '2026-10-29', timeToMinutes('20:00'), 30, []
+  'maisa', '2026-10-29', timeToMinutes('20:30'), 30, []
 );
-assert(!isAvailablePastClose, 'Procedimento às 20:00 passa do último início (19:30) e é recusado');
+assert(!isAvailablePastClose, 'Procedimento às 20:30 passa do último início (20:00) e é recusado');
 
 // Domingo: salão fechado
 const isAvailableSunday = isProfessionalAvailableForWindow(

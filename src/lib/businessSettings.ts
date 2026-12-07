@@ -17,12 +17,12 @@ export const DEFAULT_SETTINGS: BusinessSettings = {
   businessWhatsappMessage: 'Olá! Gostaria de solicitar informações sobre agendamento.',
   openingHours: [
     { dayOfWeek: 0, open: '', close: '', closed: true }, // Domingo
-    { dayOfWeek: 1, open: '07:00', close: '19:30', closed: false }, // Segunda
-    { dayOfWeek: 2, open: '07:00', close: '19:30', closed: false },
-    { dayOfWeek: 3, open: '07:00', close: '19:30', closed: false },
-    { dayOfWeek: 4, open: '07:00', close: '19:30', closed: false },
-    { dayOfWeek: 5, open: '07:00', close: '19:30', closed: false },
-    { dayOfWeek: 6, open: '07:00', close: '19:30', closed: false }, // Sábado
+    { dayOfWeek: 1, open: '07:00', close: '20:00', closed: false }, // Segunda
+    { dayOfWeek: 2, open: '07:00', close: '20:00', closed: false },
+    { dayOfWeek: 3, open: '07:00', close: '20:00', closed: false },
+    { dayOfWeek: 4, open: '07:00', close: '20:00', closed: false },
+    { dayOfWeek: 5, open: '07:00', close: '20:00', closed: false },
+    { dayOfWeek: 6, open: '07:00', close: '20:00', closed: false }, // Sábado
   ],
   commissionDefaultRate: 0.5,
   minLeadTimeMinutes: 30,

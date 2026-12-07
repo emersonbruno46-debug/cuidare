@@ -9,6 +9,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Calendar, Clock } from 'lucide-react';
 import type { Professional } from '../../types';
 import { getBookings } from '../../lib/dataService';
+import { getBusinessSettings } from '../../lib/businessSettings';
+
+/** Dia fechado segue o horário de funcionamento do salão (painel). */
+const isClosedDay = (dow: number) => {
+  const h = getBusinessSettings().openingHours.find(o => o.dayOfWeek === dow);
+  return !h || h.closed;
+};
 
 interface DayInfo {
   date: string; // YYYY-MM-DD
@@ -16,7 +23,7 @@ interface DayInfo {
   inMonth: boolean;
   isToday: boolean;
   isWeekend: boolean;
-  isClosed: boolean; // Mon/Sun
+  isClosed: boolean; // segue o horário do salão
   bookingCount: number;
   hasBlock: boolean;
 }
@@ -76,7 +83,7 @@ export default function CalendarView({ professionals, currentUserProfessionalId,
     for (let i = startOffset - 1; i >= 0; i--) {
       const d = new Date(year, month, -i);
       const dateStr = d.toISOString().split('T')[0];
-      days.push({ date: dateStr, dayNum: d.getDate(), inMonth: false, isToday: false, isWeekend: d.getDay() === 0 || d.getDay() === 6, isClosed: d.getDay() === 0 || d.getDay() === 1, bookingCount: 0, hasBlock: false });
+      days.push({ date: dateStr, dayNum: d.getDate(), inMonth: false, isToday: false, isWeekend: d.getDay() === 0 || d.getDay() === 6, isClosed: isClosedDay(d.getDay()), bookingCount: 0, hasBlock: false });
     }
 
     // Current month
@@ -91,7 +98,7 @@ export default function CalendarView({ professionals, currentUserProfessionalId,
         inMonth: true,
         isToday: dateStr === todayStr,
         isWeekend: dow === 0 || dow === 6,
-        isClosed: dow === 0 || dow === 1,
+        isClosed: isClosedDay(dow),
         bookingCount: count,
         hasBlock: false,
       });
@@ -102,7 +109,7 @@ export default function CalendarView({ professionals, currentUserProfessionalId,
     for (let i = 1; i <= remaining; i++) {
       const d = new Date(year, month + 1, i);
       const dateStr = d.toISOString().split('T')[0];
-      days.push({ date: dateStr, dayNum: d.getDate(), inMonth: false, isToday: false, isWeekend: d.getDay() === 0 || d.getDay() === 6, isClosed: d.getDay() === 0 || d.getDay() === 1, bookingCount: 0, hasBlock: false });
+      days.push({ date: dateStr, dayNum: d.getDate(), inMonth: false, isToday: false, isWeekend: d.getDay() === 0 || d.getDay() === 6, isClosed: isClosedDay(d.getDay()), bookingCount: 0, hasBlock: false });
     }
 
     return days;
