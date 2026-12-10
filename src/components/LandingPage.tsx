@@ -510,12 +510,12 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
                     <div className="pt-2 border-t border-[#E6DFD5]">
                       {prof.id === 'lara' ? (
                         <a
-                          href={`https://wa.me/${prof.whatsapp?.replace(/\D/g, '') || '5538991007706'}?text=${encodeURIComponent("Olá, Lara! Gostaria de informações sobre horários e agendamentos no Espaço Cuidare.")}`}
+                          href={`https://wa.me/${prof.whatsapp?.replace(/\D/g, '') || '5538991007706'}?text=${encodeURIComponent(`Olá, ${prof.name.split(' ')[0]}! Gostaria de informações sobre horários e agendamentos no Espaço Cuidare.`)}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="min-h-[44px] w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#29231F] hover:text-[#70542D] transition-colors"
                         >
-                          <span>Falar com Lara (Recepção)</span>
+                          <span>Falar com {prof.name.split(' ')[0]} (Recepção)</span>
                           <ArrowRight size={15} />
                         </a>
                       ) : (

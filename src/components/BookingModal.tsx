@@ -331,7 +331,7 @@ Gostaria de enviar este comprovante para confirmação.` +
         ? `\n\nMeu link para remarcar ou cancelar: ${buildManageUrl(savedBooking.manageToken)}`
         : '');
 
-    const recipientPhone = pro.whatsapp || '5538991007706'; // fallback recepção Lara
+    const recipientPhone = pro.whatsapp || '5538991007706'; // fallback recepção
     const whatsappUrl = buildWhatsAppLink(recipientPhone, message);
     const buttonLabel = `Enviar comprovante no WhatsApp`;
 
