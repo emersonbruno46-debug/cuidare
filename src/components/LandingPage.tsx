@@ -218,7 +218,7 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
       <section 
         id="hero"
         ref={heroRef}
-        className="relative min-h-[92vh] lg:min-h-screen pt-24 lg:pt-28 pb-12 overflow-hidden flex items-center bg-[#FAF8F5]"
+        className="relative min-h-[92vh] lg:min-h-screen pt-24 lg:pt-28 pb-0 sm:pb-12 overflow-hidden flex items-center bg-[#FAF8F5]"
       >
         {/* Fachada desfocada ao fundo, atrás das colaboradoras */}
         <div aria-hidden="true" className="absolute inset-0 z-0 pointer-events-none">
@@ -236,7 +236,7 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
           <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#FAF8F5] to-transparent" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
           
           {/* Hero Copy (5-6 cols) */}
           <div ref={heroContentRef} className="lg:col-span-6 xl:col-span-5 space-y-6 z-10">
@@ -267,8 +267,9 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
           </div>
 
           {/* Hero Image with WebP and srcset */}
-          <div ref={heroImageRef} className="lg:col-span-6 xl:col-span-7 flex items-end justify-center lg:justify-end mt-4 lg:mt-0 relative w-full z-0">
-            <div className="relative h-[420px] sm:h-[520px] lg:h-[620px] w-full flex items-end justify-center lg:justify-end hero-prof">
+          <div ref={heroImageRef} className="lg:col-span-6 xl:col-span-7 flex items-end justify-center lg:justify-end -mt-2 sm:mt-4 lg:mt-0 relative w-full z-0">
+            {/* No celular a foto ocupa a largura toda e a altura vem dela (sem caixa fixa sobrando espaço em cima) */}
+            <div className="relative -mx-4 sm:mx-0 h-auto sm:h-[520px] lg:h-[620px] w-[calc(100%+2rem)] sm:w-full flex items-end justify-center lg:justify-end hero-prof">
               <img 
                 src="/team/hero.webp"
                 srcSet="/team/hero-800.webp 800w, /team/hero.webp 1242w"
@@ -278,7 +279,7 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
                 loading="eager"
                 decoding="async"
                 alt="Equipe de especialistas Cuidare Espaço de Beleza" 
-                className="h-full w-auto max-w-full object-contain object-bottom origin-bottom-right" 
+                className="w-full h-auto sm:h-full sm:w-auto max-w-full object-contain object-bottom origin-bottom-right"
               />
             </div>
           </div>
