@@ -3,5 +3,6 @@ Allow: /
 Disallow: /admin
 Disallow: /colaboradora
 Disallow: /acesso
+Disallow: /meu-agendamento
 
-Sitemap: https://cuidare-sigma.vercel.app/sitemap.xml
+Sitemap: https://cuidaretaio.com.br/sitemap.xml

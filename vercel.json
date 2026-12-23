@@ -33,7 +33,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|sitemap.xml|robots.txt|cuidare logo.svg|favicon.svg|background-hero.webp|profissionais.webp|team/).*)",
+      "source": "/((?!assets/|sitemap.xml|robots.txt|llms.txt|cuidare logo.svg|favicon.svg|background-hero.webp|profissionais.webp|team/).*)",
       "destination": "/index.html"
     }
   ]

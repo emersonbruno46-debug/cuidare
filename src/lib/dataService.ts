@@ -939,7 +939,7 @@ export async function createPublicBooking(data: {
 
 /** Endereço do link pessoal de um agendamento. */
 export function buildManageUrl(token: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cuidare-sigma.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cuidaretaio.com.br';
   return `${origin}/meu-agendamento/${token}`;
 }
 
