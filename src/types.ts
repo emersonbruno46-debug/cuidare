@@ -17,18 +17,8 @@ export interface AuthSession {
   expiresAt: number; // timestamp ms
 }
 
-export type ServiceCategory =
-  | 'escovas'
-  | 'tratamentos'
-  | 'quimicas'
-  | 'unhas'
-  | 'sobrancelhas'
-  | 'cilios'
-  | 'maquiagem'
-  | 'penteados'
-  | 'estetica'
-  | 'noivas'
-  | 'cursos';
+/** Código da categoria (ex.: 'escovas'). Não é lista fixa: a administradora cria categorias pelo painel. */
+export type ServiceCategory = string;
 
 export type ServiceFlowType = 
   | 'agendamento_direto' 
@@ -205,6 +195,7 @@ export interface BusinessSettings {
   commissionDefaultRate: number; // 0–1
   minLeadTimeMinutes: number; // e.g. 30
   maxAdvanceDays: number; // e.g. 30
+  siteTexts?: Record<string, string>; // só os textos alterados pelo painel (ver lib/siteContent)
   updatedAt: string;
 }
 

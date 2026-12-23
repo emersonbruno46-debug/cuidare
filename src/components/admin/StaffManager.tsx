@@ -7,10 +7,9 @@ import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Edit2, X, Check, Phone, UserCheck, UserX, KeyRound, ShieldCheck, UserPlus, UserMinus, RotateCcw } from 'lucide-react';
 import type { Professional, UserRole, ServiceCategory } from '../../types';
-import { CATEGORIES } from '../../data/categoriesData';
 import {
   getProfessionals, updateProfessional, listStaff, setStaffActive, createStaffAccount, resetStaffPassword,
-  createProfessional, removeProfessional, restoreProfessional, getUpcomingBookingsCount,
+  createProfessional, getCategories, removeProfessional, restoreProfessional, getUpcomingBookingsCount,
   useDataVersion, type StaffMember
 } from '../../lib/dataService';
 import { getCurrentUser } from '../../lib/auth';
@@ -28,6 +27,7 @@ export default function StaffManager() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editData, setEditData] = useState<Partial<Professional>>({});
+  const [specialtiesText, setSpecialtiesText] = useState('');
   const [editError, setEditError] = useState('');
   const [saved, setSaved] = useState('');
 
@@ -53,12 +53,18 @@ export default function StaffManager() {
   const startEdit = (pro: Professional) => {
     setEditingId(pro.id);
     setEditData({ ...pro });
+    setSpecialtiesText(pro.specialties.join(', '));
     setEditError('');
   };
 
   const handleSave = async () => {
     if (!editingId) return;
+    const specialties = specialtiesText.split(',').map(t => t.trim()).filter(Boolean);
     const result = await updateProfessional(editingId, {
+      name: editData.name ?? '',
+      role: editData.role ?? '',
+      categories: editData.categories ?? [],
+      specialties,
       whatsapp: editData.whatsapp ?? '',
       photoUrl: editData.photoUrl ?? '',
       bio: editData.bio ?? '',
@@ -325,6 +331,46 @@ export default function StaffManager() {
                 {isEditing && (
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="border-t border-[rgba(37,27,23,0.06)] overflow-hidden">
                     <div className="p-4 space-y-3">
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className={labelClass}>Nome (como aparece no site)</label>
+                          <input type="text" value={editData.name ?? ''} onChange={e => setEditData(d => ({ ...d, name: e.target.value }))} className={inputClass} />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Função</label>
+                          <input type="text" value={editData.role ?? ''} onChange={e => setEditData(d => ({ ...d, role: e.target.value }))} className={inputClass} />
+                        </div>
+                      </div>
+                      <div>
+                        <label className={labelClass}>Tipos de serviço que ela faz</label>
+                        <div className="flex flex-wrap gap-2">
+                          {getCategories().map(c => {
+                            const on = (editData.categories ?? []).includes(c.id);
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => setEditData(d => {
+                                  const list = d.categories ?? [];
+                                  return { ...d, categories: on ? list.filter(x => x !== c.id) : [...list, c.id] };
+                                })}
+                                className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
+                                  on ? 'bg-[#251B17] text-white border-[#251B17]' : 'bg-white text-[#29231F] border-[rgba(37,27,23,0.15)] hover:border-[#C7A15D]'
+                                }`}
+                              >
+                                {on && <Check size={11} className="inline mr-1" />}{c.shortName}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[11px] text-[#7C736D] mt-1">Nenhum marcado = ela aparece na equipe, mas não recebe agendamento (ex.: recepção).</p>
+                      </div>
+                      <div>
+                        <label className={labelClass}>Especialidades (separe com vírgula)</label>
+                        <input type="text" value={specialtiesText} onChange={e => setSpecialtiesText(e.target.value)} placeholder="Ex.: Mechas, Corte, Escova" className={inputClass} />
+                        <p className="text-[11px] text-[#7C736D] mt-1">O site mostra as três primeiras.</p>
+                      </div>
                       <div>
                         <label className={`${labelClass} flex items-center gap-1`}><Phone size={11} /> WhatsApp (com DDD)</label>
                         <input type="text" value={editData.whatsapp ?? ''} onChange={e => setEditData(d => ({ ...d, whatsapp: e.target.value }))} placeholder="(38) 99999-9999" className={inputClass} />
@@ -457,7 +503,7 @@ function NewProfessionalForm({ onCancel, onCreated }: { onCancel: () => void; on
       <div>
         <label className={labelClass}>Que tipos de serviço ela faz?</label>
         <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map(c => {
+          {getCategories().map(c => {
             const on = categories.includes(c.id);
             return (
               <button

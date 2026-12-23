@@ -23,6 +23,9 @@ import {
 import { normalizeText, serviceMatchesQuery } from '../lib/searchUtils';
 import { planBlockDays } from '../lib/blocks';
 import { services } from '../data/servicesData';
+import { CATEGORIES } from '../data/categoriesData';
+import { visibleCategories, swapOrder } from '../lib/categories';
+import { resolveSiteTexts, cleanSiteTexts, formatOpeningHours, SITE_TEXT_FIELDS } from '../lib/siteContent';
 import { professionals } from '../data/professionalsData';
 import type { Booking, Professional, Service } from '../types';
 
@@ -249,6 +252,43 @@ assert(!meioPeriodo.error && meioPeriodo.dates.length === 1, 'Bloqueio de 13:00 
 
 const longo = planBlockDays({ from: '2026-12-01', to: '2027-04-30', allDay: true });
 assert(!!longo.error, 'Período acima de 90 dias é recusado');
+
+// ──────────────────────────────────────────────────────
+// SERVIÇOS, AVISOS E TEXTOS EDITÁVEIS PELO PAINEL
+// ──────────────────────────────────────────────────────
+const svc = (id: string) => services.find(s => s.id === id)!;
+assert(svc('progressiva-com-formol').name === 'Progressiva' && svc('progressiva-com-formol').priceBase === 180, 'Progressiva sem "formol" no nome, a partir de 180');
+assert(!services.some(s => s.active !== false && /formol/i.test(JSON.stringify([s.name, s.description, s.recommendations]))), 'Nenhum serviço ativo fala em formol');
+assert(svc('coloracao').priceBase === 120 && svc('coloracao').variablePrice === true && !svc('coloracao').priceRange, 'Coloração a partir de 120');
+assert(svc('mechas').priceBase === 600 && svc('mechas').variablePrice === true && !svc('mechas').priceRange, 'Mechas a partir de 600');
+assert(svc('make-completa').active === false && svc('terapia-capilar').active === false, 'Maquiagem + Cílios e Terapia Capilar fora do site');
+
+const withNotice = CATEGORIES.filter(c => c.bookingNotice).map(c => c.id).sort().join();
+assert(withNotice === 'maquiagem,penteados', 'Só penteados e maquiagem têm o aviso de 25%', withNotice);
+
+const cats = [
+  { id: 'b', sortOrder: 2 }, { id: 'a', sortOrder: 1 }, { id: 'oculta', sortOrder: 0, active: false }, { id: 'vazia', sortOrder: 3 }
+];
+const catServices = [{ category: 'a' }, { category: 'b' }, { category: 'oculta' }, { category: 'vazia', active: false }];
+assert(visibleCategories(cats, catServices).map(c => c.id).join() === 'a,b', 'Site mostra só categorias ativas e com serviço, na ordem');
+
+assert(JSON.stringify(swapOrder(['a', 'b', 'c'], 'c', -1)) === '["a","c","b"]', 'Categoria sobe uma posição');
+assert(JSON.stringify(swapOrder(['a', 'b'], 'a', -1)) === '["a","b"]', 'A primeira categoria não sobe mais');
+
+const heroDefault = SITE_TEXT_FIELDS.find(f => f.key === 'heroTitle')!.original;
+assert(resolveSiteTexts({}).heroTitle === heroDefault, 'Sem alteração, vale o texto original');
+assert(resolveSiteTexts({ heroTitle: '   ' }).heroTitle === heroDefault, 'Texto em branco volta ao original');
+assert(resolveSiteTexts({ heroTitle: 'Novo' }).heroTitle === 'Novo', 'Texto alterado no painel aparece no site');
+assert(JSON.stringify(cleanSiteTexts({ ...resolveSiteTexts({}), heroTitle: ' Novo ' })) === '{"heroTitle":"Novo"}', 'Só grava o que mudou');
+
+const day = (dayOfWeek: number, open: string, close: string, extra = {}) => ({ dayOfWeek, open, close, closed: false, ...extra });
+const week = [{ dayOfWeek: 0, open: '', close: '', closed: true }, ...[1, 2, 3, 4, 5].map(d => day(d, '07:00', '20:00')), day(6, '08:00', '18:00', { breakStart: '12:00', breakEnd: '14:00' })];
+assert(
+  JSON.stringify(formatOpeningHours(week)) === JSON.stringify([
+    { days: 'Segunda a Sexta', hours: '07:00 às 20:00', closed: false },
+    { days: 'Sábado', hours: '08:00 às 12:00 e 14:00 às 18:00', closed: false },
+    { days: 'Domingo', hours: 'Fechado', closed: true }
+  ]), 'Horário do site agrupa dias iguais e mostra o intervalo', JSON.stringify(formatOpeningHours(week)));
 
 // ──────────────────────────────────────────────────────
 // RELATÓRIO FINAL DOS TESTES

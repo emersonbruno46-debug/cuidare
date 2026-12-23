@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   DollarSign, Calendar, Users, ArrowLeft,
   AlertCircle, Search, LayoutDashboard,
-  Award, Bell, Menu, Settings, UserCog, LogOut, KeyRound, RefreshCw, Scissors, CalendarOff
+  Award, Bell, Menu, Settings, UserCog, LogOut, KeyRound, RefreshCw, PenLine, CalendarOff
 } from 'lucide-react';
 import type { Booking, Client, AuthUser } from '../types';
 import {
@@ -23,7 +23,7 @@ import NewAppointmentForm from './admin/NewAppointmentForm';
 import ClientDetail from './admin/ClientDetail';
 import BusinessSettingsPanel from './admin/BusinessSettingsPanel';
 import StaffManager from './admin/StaffManager';
-import ServicesManager from './admin/ServicesManager';
+import SiteEditor from './admin/SiteEditor';
 import BlocksManager from './admin/BlocksManager';
 
 interface AdminPanelProps {
@@ -184,7 +184,7 @@ export default function AdminPanel({ currentUser }: AdminPanelProps) {
     { id: 'clientes' as AdminTab, name: 'Base de Clientes', icon: Users },
     { id: 'comissoes' as AdminTab, name: 'Produção & Comissões', icon: DollarSign },
     { id: 'staff' as AdminTab, name: 'Equipe', icon: UserCog, adminOnly: true },
-    { id: 'servicos' as AdminTab, name: 'Serviços & Preços', icon: Scissors, adminOnly: true },
+    { id: 'servicos' as AdminTab, name: 'Editar o Site', icon: PenLine, adminOnly: true },
     { id: 'configuracoes' as AdminTab, name: 'Configurações', icon: Settings, adminOnly: true },
   ].filter(item => !item.adminOnly || isAdmin);
 
@@ -575,7 +575,7 @@ export default function AdminPanel({ currentUser }: AdminPanelProps) {
             {/* STAFF */}
             {activeTab === 'staff' && isAdmin && <StaffManager />}
 
-            {activeTab === 'servicos' && isAdmin && <ServicesManager />}
+            {activeTab === 'servicos' && isAdmin && <SiteEditor onGoTo={setActiveTab} />}
 
             {activeTab === 'bloqueios' && (
               <BlocksManager ownProfessionalId={!isAdmin ? currentUser.professionalId : undefined} />

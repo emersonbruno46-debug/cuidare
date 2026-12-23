@@ -137,6 +137,7 @@ export const services: Service[] = [
   {
     id: 'terapia-capilar',
     name: 'Terapia Capilar Especializada',
+    active: false,
     category: 'tratamentos',
     priceBase: 150,
     duration: 60,
@@ -168,20 +169,19 @@ export const services: Service[] = [
   },
   {
     id: 'progressiva-com-formol',
-    name: 'Progressiva Com Formol',
+    name: 'Progressiva',
     category: 'quimicas',
     priceBase: 180,
     duration: 150,
-    description: 'Alisamento tradicional de alta eficácia com selagem térmica dos fios.',
+    description: 'Alisamento de alta eficácia com selagem térmica dos fios.',
     variablePrice: true,
-    recommendations: ['Certifique-se de não possuir sensibilidade respiratória ao formol.']
+    recommendations: ['Avise se você tem alergia ou sensibilidade a produtos químicos.']
   },
   {
     id: 'mechas',
     name: 'Mechas',
     category: 'quimicas',
-    priceBase: 250,
-    priceRange: { min: 250, max: 450 },
+    priceBase: 600,
     duration: 180,
     description: 'Técnicas personalizadas de mechas, iluminação ou loiro global com proteção dos fios.',
     variablePrice: true,
@@ -192,8 +192,7 @@ export const services: Service[] = [
     id: 'coloracao',
     name: 'Coloração',
     category: 'quimicas',
-    priceBase: 130,
-    priceRange: { min: 130, max: 190 },
+    priceBase: 120,
     duration: 90,
     description: 'Aplicação de coloração global ou retoque de raiz com produtos de alta performance.',
     variablePrice: true,
@@ -333,6 +332,7 @@ export const services: Service[] = [
   {
     id: 'make-completa',
     name: 'Maquiagem + Cílios Postiços',
+    active: false,
     category: 'maquiagem',
     priceBase: 180,
     duration: 70,

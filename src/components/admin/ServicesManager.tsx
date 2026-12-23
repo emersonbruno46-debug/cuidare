@@ -5,13 +5,13 @@
 // ─────────────────────────────────────────────
 
 import { useMemo, useState } from 'react';
-import { Plus, Edit2, Search, Eye, EyeOff, Clock, Users, X, Check } from 'lucide-react';
+import { Plus, Edit2, Search, Eye, EyeOff, Clock, Users, X, Check, Trash2 } from 'lucide-react';
 import type { Service, ServiceCategory, ServiceFlowType } from '../../types';
-import { CATEGORIES } from '../../data/categoriesData';
 import {
-  getAllServices, getProfessionals, getPriceMode, saveService, setServiceActive, useDataVersion,
+  deleteService, getAllServices, getCategories, getProfessionals, getPriceMode, saveService, setServiceActive, useDataVersion,
   type PriceMode, type ServiceInput
 } from '../../lib/dataService';
+import ConfirmDelete from './ConfirmDelete';
 
 const inputClass = 'w-full h-10 px-3 border border-[rgba(37,27,23,0.12)] rounded-lg text-sm focus:outline-none focus:border-[#C7A15D]';
 const labelClass = 'block text-[11px] uppercase tracking-wider font-semibold text-[#756B65] mb-1';
@@ -42,7 +42,7 @@ function priceLabel(s: Pick<Service, 'category' | 'priceBase' | 'priceType' | 'p
   return reais(s.priceBase);
 }
 
-const categoryName = (id: string) => CATEGORIES.find(c => c.id === id)?.name ?? id;
+const categoryName = (id: string) => getCategories().find(c => c.id === id)?.name ?? id;
 
 export default function ServicesManager() {
   useDataVersion();
@@ -52,6 +52,7 @@ export default function ServicesManager() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<string>('todas');
   const [editing, setEditing] = useState<Service | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Service | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -77,6 +78,15 @@ export default function ServicesManager() {
     setMessage(s.active === false
       ? `"${s.name}" voltou para o site.`
       : `"${s.name}" saiu do site. Agendamentos já marcados continuam valendo.`);
+  };
+
+  const handleDelete = async (s: Service) => {
+    setError('');
+    setMessage('');
+    const result = await deleteService(s.id);
+    setDeleting(null);
+    if (result.error) { setError(result.error); return; }
+    setMessage(`"${s.name}" foi apagado.`);
   };
 
   return (
@@ -111,7 +121,7 @@ export default function ServicesManager() {
         </div>
         <select value={category} onChange={e => setCategory(e.target.value)} aria-label="Filtrar por categoria" className={`${inputClass} sm:w-60`}>
           <option value="todas">Todas as categorias</option>
-          {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {getCategories().map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
 
@@ -133,7 +143,7 @@ export default function ServicesManager() {
                   <span className="flex items-center gap-1"><Users size={12} /> {whoDoes(s)}</span>
                 </div>
               </div>
-              <div className="flex gap-2 shrink-0">
+              <div className="flex flex-wrap gap-2 shrink-0">
                 <button
                   onClick={() => { setEditing(s); setMessage(''); setError(''); }}
                   className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-semibold text-[#70542D] bg-[#F8F1E4] hover:bg-[#F1E6D0] transition-colors"
@@ -148,16 +158,32 @@ export default function ServicesManager() {
                 >
                   {off ? <><Eye size={12} /> Voltar ao site</> : <><EyeOff size={12} /> Tirar do site</>}
                 </button>
+                <button
+                  onClick={() => { setDeleting(s); setMessage(''); setError(''); }}
+                  aria-label={`Apagar ${s.name}`}
+                  className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-semibold text-red-700 bg-red-50 hover:bg-red-100 transition-colors"
+                >
+                  <Trash2 size={12} /> Apagar
+                </button>
               </div>
             </div>
           );
         })}
       </div>
 
+      {deleting && (
+        <ConfirmDelete
+          title={`Apagar "${deleting.name}"?`}
+          text="O serviço some do site e do painel, e isso não tem volta. Se você só quer parar de oferecer por um tempo, use &quot;Tirar do site&quot;."
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => handleDelete(deleting)}
+        />
+      )}
+
       {editing && (
         <ServiceEditor
           service={editing === 'new' ? null : editing}
-          defaultCategory={category !== 'todas' ? (category as ServiceCategory) : 'escovas'}
+          defaultCategory={category !== 'todas' ? (category as ServiceCategory) : (getCategories()[0]?.id ?? 'escovas')}
           onClose={() => setEditing(null)}
           onSaved={(name, isNew) => {
             setEditing(null);
@@ -263,7 +289,7 @@ function ServiceEditor({ service, defaultCategory, onClose, onSaved }: {
             <div>
               <label className={labelClass}>Categoria</label>
               <select value={category} onChange={e => setCategory(e.target.value as ServiceCategory)} className={inputClass}>
-                {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {getCategories().map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div>

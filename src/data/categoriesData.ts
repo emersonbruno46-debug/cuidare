@@ -15,7 +15,15 @@ export interface CategoryItem {
   shortName: string;
   description: string;
   icon: typeof Scissors;
+  bookingNotice?: string; // aviso no site e no agendamento dos serviços da categoria
+  active?: boolean;
+  sortOrder?: number;
 }
+
+const DEPOSIT_NOTICE = 'O horário só é confirmado após o pagamento de 25% do valor. Combine com a recepção pelo WhatsApp.';
+
+// Lista original. O painel pode mudar nomes, ordem e avisos (tabela service_categories);
+// use getCategories() ou getSiteCategories() do dataService nas telas.
 
 export const CATEGORIES: CategoryItem[] = [
   { 
@@ -30,6 +38,7 @@ export const CATEGORIES: CategoryItem[] = [
     name: 'Penteados & Ondas', 
     shortName: 'Penteados', 
     description: 'Penteados estruturados, ondas glamourosas e produções para eventos.',
+    bookingNotice: DEPOSIT_NOTICE,
     icon: Sparkles 
   },
   { 
@@ -86,6 +95,7 @@ export const CATEGORIES: CategoryItem[] = [
     name: 'Maquiagem Social', 
     shortName: 'Maquiagem', 
     description: 'Maquiagem profissional para formaturas, festas e ocasiões especiais.',
+    bookingNotice: DEPOSIT_NOTICE,
     icon: Sparkles 
   },
   { 

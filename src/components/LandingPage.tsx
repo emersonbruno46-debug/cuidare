@@ -6,11 +6,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Flip } from 'gsap/Flip';
 import { 
   Sparkles, Clock, MapPin, Instagram, Phone, 
-  ShieldCheck, Menu, X, ArrowRight
+  ShieldCheck, Menu, X, ArrowRight, Info
 } from 'lucide-react';
-import { getServices, useDataVersion } from '../lib/dataService';
+import { getServices, getSiteCategories, useDataVersion } from '../lib/dataService';
+import { resolveSiteTexts, formatOpeningHours } from '../lib/siteContent';
 import { professionals as defaultProfessionals } from '../data/professionalsData';
-import { CATEGORIES } from '../data/categoriesData';
 import type { Service, Professional } from '../types';
 import { getBusinessSettings, formatReais } from '../lib/businessSettings';
 import PrivacyPolicyModal from './PrivacyPolicyModal';
@@ -46,7 +46,14 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
 
   // Serviços e preços vêm do banco (editáveis no painel)
   useDataVersion();
-  const filteredServices = getServices().filter(s => s.category === activeCategory);
+  const categories = getSiteCategories();
+  const currentCategory = categories.find(c => c.id === activeCategory) ?? categories[0];
+  const filteredServices = getServices().filter(s => s.category === currentCategory?.id);
+
+  // Textos, endereço e horário também são editáveis no painel
+  const settings = getBusinessSettings();
+  const texts = resolveSiteTexts(settings.siteTexts);
+  const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(`${settings.address}, ${settings.city} - ${settings.state}`)}`;
 
   const getServiceFormattedPrice = (service: Service) => {
     if (service.category === 'cursos' && service.priceBase === 0) {
@@ -241,13 +248,13 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
           {/* Hero Copy (5-6 cols) */}
           <div ref={heroContentRef} className="lg:col-span-6 xl:col-span-5 space-y-6 z-10">
             <span className="hero-eyebrow text-xs uppercase tracking-widest text-[#70542D] font-bold block">
-              Espaço de Beleza e Bem-Estar em Taiobeiras
+              {texts.heroEyebrow}
             </span>
             <h1 className="hero-h1 text-[38px] sm:text-[48px] lg:text-[56px] font-serif text-[#29231F] leading-[1.15] font-normal tracking-tight">
-              O cuidado que você merece, em cada detalhe.
+              {texts.heroTitle}
             </h1>
             <p className="hero-p text-[#5C534D] text-base sm:text-lg leading-relaxed font-light max-w-xl">
-              Agende online de forma rápida e segura com nossas especialistas. Escolha seu procedimento e desfrute de uma experiência acolhedora, sofisticada e feita sob medida para você.
+              {texts.heroText}
             </p>
             
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -297,10 +304,10 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
                 Estrutura & Conceito
               </span>
               <h2 className="text-[32px] sm:text-[42px] lg:text-[48px] font-serif text-[#29231F] leading-tight font-normal">
-                Um conceito completo de cuidado para você.
+                {texts.aboutTitle}
               </h2>
               <p className="text-[#5C534D] text-base leading-relaxed font-light">
-                O Cuidare Studio foi planejado para reunir excelência estética e bem-estar em um único endereço. Uma infraestrutura moderna e acolhedora unida a uma equipe altamente capacitada para proporcionar conforto absoluto.
+                {texts.aboutText}
               </p>
               
               <div className="flex flex-col sm:flex-row gap-8 pt-4">
@@ -336,7 +343,7 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
             <span className="text-xs uppercase tracking-widest text-[#70542D] font-bold block mb-1">Catálogo Exclusivo</span>
             <h2 className="text-[32px] sm:text-[44px] font-serif text-[#29231F] font-normal">Nossos Serviços</h2>
             <p className="text-[#5C534D] text-base font-light mt-2">
-              Selecione uma categoria abaixo para conhecer nossos procedimentos e valores.
+              {texts.servicesText}
             </p>
           </div>
 
@@ -347,8 +354,8 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
               role="tablist"
               aria-label="Categorias de serviços Cuidare"
             >
-              {CATEGORIES.map(category => {
-                const isActive = activeCategory === category.id;
+              {categories.map(category => {
+                const isActive = currentCategory?.id === category.id;
                 return (
                   <button
                     key={category.id}
@@ -368,6 +375,14 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
               })}
             </div>
           </div>
+
+          {/* Aviso da categoria (ex.: pagamento de 25%) */}
+          {currentCategory?.bookingNotice && (
+            <p className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#FAF3E8] border border-[#E6D4B8] px-4 py-3 text-sm text-[#5C4322]" role="note">
+              <Info size={17} className="shrink-0 mt-0.5 text-[#70542D]" />
+              <span>{currentCategory.bookingNotice}</span>
+            </p>
+          )}
 
           {/* Filtered Services List */}
           <div className="grid gap-3 sm:gap-4">
@@ -440,7 +455,7 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
           </div>
           
           <p className="text-xs text-[#7C736D] mt-8 uppercase tracking-widest text-center">
-            * Valores e durações estimadas de referência, sujeitos à avaliação capilar.
+            {texts.pricesNote}
           </p>
         </div>
       </section>
@@ -453,7 +468,7 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
             <span className="text-xs uppercase tracking-widest text-[#70542D] font-bold block mb-1">Corpo Profissional</span>
             <h2 className="text-[32px] sm:text-[44px] font-serif text-[#29231F] font-normal">Nossa Equipe</h2>
             <p className="text-[#5C534D] text-base font-light mt-2">
-              Especialistas dedicadas com atendimento humanizado e técnicas avançadas.
+              {texts.teamText}
             </p>
           </div>
 
@@ -572,12 +587,12 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#70542D] mb-2 flex items-center gap-1.5">
                     <MapPin size={16} /> Endereço do Espaço
                   </h3>
-                  <p className="text-[#29231F] text-base font-semibold">Rua Paracatu, 15, Centro</p>
-                  <p className="text-[#5C534D] text-sm">Taiobeiras - MG, CEP 39580-000</p>
+                  <p className="text-[#29231F] text-base font-semibold">{settings.address}</p>
+                  <p className="text-[#5C534D] text-sm">{settings.city} - {settings.state}, CEP 39580-000</p>
                   
                   {/* Google Maps link */}
                   <a 
-                    href="https://maps.google.com/?q=Rua+Paracatu,+15,+Centro,+Taiobeiras+-+MG"
+                    href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-bold text-[#70542D] hover:text-[#29231F] mt-2 underline"
@@ -591,21 +606,17 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
                     <Clock size={16} /> Horário de Funcionamento
                   </h3>
                   <ul className="space-y-2.5 text-sm text-[#29231F]">
-                    <li className="flex justify-between border-b border-[#E6DFD5] pb-2">
-                      <span className="text-[#5C534D]">Segunda a Sexta</span>
-                      <span className="font-semibold text-right">08:00 às 20:00 (direto)</span>
-                    </li>
-                    <li className="flex justify-between border-b border-[#E6DFD5] pb-2">
-                      <span className="text-[#5C534D]">Sábado</span>
-                      <span className="font-semibold">08:00 às 20:00 (direto)</span>
-                    </li>
-                    <li className="flex justify-between pb-1">
-                      <span className="text-[#5C534D]">Domingo</span>
-                      <span className="text-[#7C736D] uppercase text-xs font-semibold">Fechado*</span>
-                    </li>
+                    {formatOpeningHours(settings.openingHours).map(h => (
+                      <li key={h.days} className="flex justify-between gap-4 border-b border-[#E6DFD5] pb-2 last:border-b-0 last:pb-1">
+                        <span className="text-[#5C534D]">{h.days}</span>
+                        {h.closed
+                          ? <span className="text-[#7C736D] uppercase text-xs font-semibold">Fechado*</span>
+                          : <span className="font-semibold text-right">{h.hours}</span>}
+                      </li>
+                    ))}
                   </ul>
                   <p className="text-[11px] text-[#7C736D] mt-2 italic">
-                    * Atendimento de Noivas, Debutantes e produções de eventos sob agendamento prévio.
+                    {texts.hoursNote}
                   </p>
                 </div>
 
@@ -649,7 +660,7 @@ export default function LandingPage({ onOpenBooking, onNavigateToAdmin, professi
             Seu momento de <span className="text-[#C7A15D] italic">cuidado</span> começa aqui.
           </h2>
           <p className="text-[#C8C2BE] text-base leading-relaxed max-w-xl mx-auto font-light">
-            Escolha o serviço, selecione a data no calendário e agende seu horário com total comodidade.
+            {texts.ctaText}
           </p>
           <button
             onClick={() => onOpenBooking()}

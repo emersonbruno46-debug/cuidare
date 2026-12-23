@@ -3,13 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, User, MessageSquare, Check, Phone, Mail,
   ArrowLeft, ArrowRight, Search, Sparkles, MapPin,
-  AlertCircle, ShieldCheck, Clock, UserCheck, Copy, Link2
+  AlertCircle, ShieldCheck, Clock, UserCheck, Copy, Link2, Info
 } from 'lucide-react';
 import { professionals as defaultProfessionals } from '../data/professionalsData';
-import { CATEGORIES } from '../data/categoriesData';
 import type { Service, Professional, Booking } from '../types';
-import { fetchAvailableSlots, createPublicBooking, buildManageUrl, getServices, useDataVersion, type PublicSlot } from '../lib/dataService';
-import { buildWhatsAppLink, formatReais } from '../lib/businessSettings';
+import { fetchAvailableSlots, createPublicBooking, buildManageUrl, getServices, getSiteCategories, getBookingNotice, useDataVersion, type PublicSlot } from '../lib/dataService';
+import { buildWhatsAppLink, formatReais, getBusinessSettings } from '../lib/businessSettings';
 import { getNextBusinessDays, formatDateLabel } from '../lib/dateUtils';
 import { serviceMatchesQuery } from '../lib/searchUtils';
 import PrivacyPolicyModal from './PrivacyPolicyModal';
@@ -33,6 +32,8 @@ export default function BookingModal({
   // Serviços e preços vêm do banco (editáveis no painel)
   useDataVersion();
   const services = getServices();
+  const categories = getSiteCategories();
+  const { address, city, state } = getBusinessSettings();
   const searchInputId = useId();
   const nameInputId = useId();
   const phoneInputId = useId();
@@ -338,6 +339,15 @@ Gostaria de enviar este comprovante para confirmação.` +
     return { whatsappUrl, buttonLabel, proName: pro.name };
   };
 
+  // Aviso da categoria (ex.: pagamento de 25% em penteados e maquiagem), combinado com a recepção
+  const bookingNotice = getBookingNotice(selectedService);
+  const receptionUrl = buildWhatsAppLink(
+    undefined,
+    `Olá! Acabei de solicitar pelo site ${savedBooking?.serviceName ?? selectedService?.name ?? 'um atendimento'}` +
+      (savedBooking ? ` para ${formatDateLabel(savedBooking.date, 'numeric')} às ${savedBooking.time}h, em nome de ${savedBooking.clientName}` : '') +
+      '. Quero combinar o que falta para garantir o meu horário.'
+  );
+
   const formatModalServicePrice = (service: Service) => {
     if (service.category === 'cursos' && service.priceBase === 0) {
       return 'Sob consulta';
@@ -535,7 +545,7 @@ Gostaria de enviar este comprovante para confirmação.` +
                         >
                           Todos os Serviços
                         </button>
-                        {CATEGORIES.map(cat => {
+                        {categories.map(cat => {
                           const isSelected = selectedCategoryFilter === cat.id;
                           return (
                             <button
@@ -974,7 +984,7 @@ Gostaria de enviar este comprovante para confirmação.` +
                       <div>
                         <span className="text-[10px] uppercase font-bold text-[#7C736D] block">Local do Atendimento:</span>
                         <span className="font-semibold text-xs flex items-center gap-1">
-                          <MapPin size={12} className="text-[#C7A15D]" /> Rua Paracatu, 15, Centro, Taiobeiras
+                          <MapPin size={12} className="text-[#C7A15D]" /> {address}, {city}
                         </span>
                       </div>
                     </div>
@@ -1083,6 +1093,8 @@ Gostaria de enviar este comprovante para confirmação.` +
                       </div>
                     </div>
 
+                    {bookingNotice && <NoticeBox text={bookingNotice} />}
+
                     {/* Privacy Disclaimer */}
                     <div className="pt-1 flex items-start gap-2 text-xs text-[#7C736D]">
                       <ShieldCheck size={16} className="text-[#5B7C65] shrink-0 mt-0.5" />
@@ -1168,11 +1180,25 @@ Gostaria de enviar este comprovante para confirmação.` +
                       <div className="pt-1">
                         <span className="text-[#7C736D] block text-[10px] uppercase font-bold">Endereço do Espaço:</span>
                         <span className="text-xs font-medium flex items-center gap-1 text-[#5C534D]">
-                          <MapPin size={12} className="text-[#C7A15D] shrink-0" /> Rua Paracatu, 15, Centro, Taiobeiras - MG
+                          <MapPin size={12} className="text-[#C7A15D] shrink-0" /> {address}, {city} - {state}
                         </span>
                       </div>
                     </div>
                   </div>
+
+                  {bookingNotice && (
+                    <div className="max-w-md mx-auto text-left space-y-2">
+                      <NoticeBox text={bookingNotice} />
+                      <a
+                        href={receptionUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-full min-h-[44px] rounded-xl bg-[#29231F] hover:bg-[#3D342E] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <Phone size={15} /> Combinar com a recepção
+                      </a>
+                    </div>
+                  )}
 
                   {savedBooking?.manageToken && (
                     <ManageLinkBox url={buildManageUrl(savedBooking.manageToken)} />
@@ -1282,6 +1308,16 @@ Gostaria de enviar este comprovante para confirmação.` +
 
       <PrivacyPolicyModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </>
+  );
+}
+
+/** Aviso da categoria do serviço escolhido. */
+function NoticeBox({ text }: { text: string }) {
+  return (
+    <p className="flex items-start gap-2.5 rounded-xl bg-[#FAF3E8] border border-[#E6D4B8] px-4 py-3 text-xs sm:text-sm text-[#5C4322]" role="note">
+      <Info size={16} className="shrink-0 mt-0.5 text-[#70542D]" />
+      <span>{text}</span>
+    </p>
   );
 }
 

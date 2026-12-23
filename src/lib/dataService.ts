@@ -18,6 +18,10 @@ import type {
 } from '../types';
 import { professionals as staticProfessionals } from '../data/professionalsData';
 import { services as staticServices } from '../data/servicesData';
+import { CATEGORIES as staticCategories, getCategoryById, type CategoryItem } from '../data/categoriesData';
+import { Sparkles } from 'lucide-react';
+import { visibleCategories, swapOrder } from './categories';
+import { cleanSiteTexts, type SiteTexts } from './siteContent';
 import { getCurrentUser } from './auth';
 import { getSupabase, isSupabaseConfigured, friendlyDbError } from './supabase';
 import { timeToMinutes, isProfessionalAvailableForWindow, getNowInSaoPaulo } from './availability';
@@ -42,6 +46,7 @@ export interface StaffMember {
 interface Cache {
   professionals: Professional[];
   services: Service[];
+  categories: CategoryItem[];
   bookings: Booking[];
   clients: Client[];
   history: ClientHistoryEntry[];
@@ -52,7 +57,7 @@ interface Cache {
 }
 
 const emptyCache = (): Cache => ({
-  professionals: [], services: [], bookings: [], clients: [], history: [], rules: [], blocks: [], staff: [], auditLogs: []
+  professionals: [], services: [], categories: [], bookings: [], clients: [], history: [], rules: [], blocks: [], staff: [], auditLogs: []
 });
 
 let cache: Cache = emptyCache();
@@ -126,6 +131,20 @@ function toService(r: Row): Service {
     note: optStr(r.note),
     flowType: (r.flow_type as ServiceFlowType) ?? 'agendamento_direto',
     flowBadge: optStr(r.flow_badge),
+    active: r.active !== false,
+    sortOrder: num(r.sort_order)
+  };
+}
+
+function toCategory(r: Row): CategoryItem {
+  const id = String(r.id);
+  return {
+    id,
+    name: String(r.name),
+    shortName: String(r.short_name || r.name),
+    description: String(r.description ?? ''),
+    icon: getCategoryById(id)?.icon ?? Sparkles, // categoria criada no painel usa um ícone padrão
+    bookingNotice: optStr(r.booking_notice),
     active: r.active !== false,
     sortOrder: num(r.sort_order)
   };
@@ -289,6 +308,7 @@ function toSettings(s: Row | null, hours: Row[]): BusinessSettings {
     commissionDefaultRate: num(s.commission_default_rate),
     minLeadTimeMinutes: num(s.min_lead_time_minutes),
     maxAdvanceDays: num(s.max_advance_days),
+    siteTexts: (s.site_texts as Record<string, string>) ?? {},
     updatedAt: String(s.updated_at)
   };
 }
@@ -330,14 +350,16 @@ let publicLoaded = false;
 export async function loadPublicData(): Promise<void> {
   if (!isSupabaseConfigured) return;
   const supabase = getSupabase();
-  const [pros, settings, hours, svcs] = await Promise.all([
+  const [pros, settings, hours, svcs, cats] = await Promise.all([
     supabase.from('professionals').select('*').order('sort_order'),
     supabase.from('business_settings').select('*').eq('id', 1).maybeSingle(),
     supabase.from('business_hours').select('*'),
-    supabase.from('services').select('*').order('sort_order')
+    supabase.from('services').select('*').order('sort_order'),
+    supabase.from('service_categories').select('*').order('sort_order')
   ]);
   if (!pros.error && pros.data) cache.professionals = (pros.data as Row[]).map(toProfessional);
   if (!svcs.error && svcs.data) cache.services = (svcs.data as Row[]).map(toService);
+  if (!cats.error && cats.data) cache.categories = (cats.data as Row[]).map(toCategory);
   if (!settings.error && !hours.error) {
     setBusinessSettingsCache(toSettings((settings.data as Row) ?? null, (hours.data as Row[]) ?? []));
   }
@@ -365,9 +387,10 @@ export function loadStaffData(): Promise<void> {
       const sinceStr = since.toISOString().slice(0, 10);
 
       const isAdmin = user.role === 'admin';
-      const [pros, svcs, bookings, clients, history, rules, blocks, staff, audit] = await Promise.all([
+      const [pros, svcs, cats, bookings, clients, history, rules, blocks, staff, audit] = await Promise.all([
         fetchAll('professionals', q => q.order('sort_order')),
         fetchAll('services', q => q.order('sort_order')),
+        fetchAll('service_categories', q => q.order('sort_order')),
         fetchAll('bookings', q => q.gte('date', sinceStr).order('date', { ascending: false }).order('start_time', { ascending: false })),
         fetchAll('clients_overview', q => q.order('name')),
         fetchAll('client_history', q => q.order('date', { ascending: false })),
@@ -383,6 +406,7 @@ export function loadStaffData(): Promise<void> {
       cache = {
         professionals: pros.map(toProfessional),
         services: svcs.map(toService),
+        categories: cats.map(toCategory),
         bookings: bookings.map(toBooking),
         clients: clients.map(toClient),
         history: history.map(toHistory),
@@ -401,8 +425,8 @@ export function loadStaffData(): Promise<void> {
 
 /** Ao sair do painel: esquece os dados pessoais que estavam na memória. */
 export function clearStaffData(): void {
-  const { professionals, services } = cache;
-  cache = { ...emptyCache(), professionals, services };
+  const { professionals, services, categories } = cache;
+  cache = { ...emptyCache(), professionals, services, categories };
   changed();
 }
 
@@ -416,6 +440,14 @@ export function getProfessionals(): Professional[] {
 
 export async function updateProfessional(id: string, updates: Partial<Professional>): Promise<{ error?: string }> {
   const patch: Row = {};
+  if (updates.name !== undefined) {
+    const name = updates.name.trim();
+    if (name.length < 2) return { error: 'Informe o nome da profissional.' };
+    patch.name = name;
+  }
+  if (updates.role !== undefined) patch.role = updates.role.trim();
+  if (updates.categories !== undefined) patch.categories = updates.categories;
+  if (updates.specialties !== undefined) patch.specialties = updates.specialties;
   if (updates.whatsapp !== undefined) patch.whatsapp = updates.whatsapp ? normalizeBrazilianPhone(updates.whatsapp) : null;
   if (updates.photoUrl !== undefined) patch.photo_url = updates.photoUrl || null;
   if (updates.bio !== undefined) patch.bio = updates.bio;
@@ -509,9 +541,10 @@ export async function restoreProfessional(id: string): Promise<{ error?: string 
 // SERVIÇOS E PREÇOS
 // ═════════════════════════════════════════════
 
-/** Serviços que aparecem no site (só os ativos). Sem banco, usa a lista do código. */
+/** Serviços que aparecem no site (só os ativos, de categorias ativas). Sem banco, usa a lista do código. */
 export function getServices(): Service[] {
-  return getAllServices().filter(s => s.active !== false);
+  const hidden = new Set(getCategories().filter(c => c.active === false).map(c => c.id));
+  return getAllServices().filter(s => s.active !== false && !hidden.has(s.category));
 }
 
 /** Todos os serviços, inclusive os desativados (para o painel). */
@@ -1118,6 +1151,117 @@ export async function deleteScheduleBlock(id: string): Promise<{ error?: string 
   const { error } = await getSupabase().from('schedule_blocks').delete().eq('id', id);
   if (error) return { error: friendlyDbError(error) };
   cache.blocks = cache.blocks.filter(b => b.id !== id);
+  changed();
+  return {};
+}
+
+/** Apaga um serviço de vez. Se ele já teve agendamento, o banco não deixa (para não perder o histórico). */
+export async function deleteService(id: string): Promise<{ error?: string }> {
+  const { data, error } = await getSupabase().from('services').delete().eq('id', id).select('id');
+  if (error?.code === '23503') {
+    return { error: 'Este serviço já teve agendamentos, por isso não pode ser apagado. Use "Tirar do site": as clientes deixam de ver e o histórico fica guardado.' };
+  }
+  if (error) return { error: friendlyDbError(error) };
+  if (!data?.length) return { error: 'O serviço não foi apagado. Atualize a página e tente de novo.' };
+  cache.services = cache.services.filter(s => s.id !== id);
+  changed();
+  return {};
+}
+
+// ═════════════════════════════════════════════
+// CATEGORIAS DE SERVIÇO
+// ═════════════════════════════════════════════
+
+/** Todas as categorias, inclusive as ocultas (para o painel). Sem banco, usa a lista do código. */
+export function getCategories(): CategoryItem[] {
+  return cache.categories.length > 0 ? cache.categories : staticCategories;
+}
+
+/** Categorias que as clientes veem: ativas e com algum serviço. */
+export function getSiteCategories(): CategoryItem[] {
+  return visibleCategories(getCategories(), getAllServices());
+}
+
+/** Aviso da categoria do serviço (ex.: pagamento de 25%), se houver. */
+export function getBookingNotice(service: Pick<Service, 'category'> | null | undefined): string | undefined {
+  return service ? getCategories().find(c => c.id === service.category)?.bookingNotice : undefined;
+}
+
+export interface CategoryInput {
+  name: string;
+  shortName: string;
+  description: string;
+  bookingNotice: string;
+  active: boolean;
+}
+
+/** Cria (sem id) ou altera (com id) uma categoria. */
+export async function saveCategory(input: CategoryInput, id?: string): Promise<{ error?: string }> {
+  const name = input.name.trim().replace(/\s+/g, ' ');
+  if (name.length < 2) return { error: 'Informe o nome da categoria.' };
+  const row: Row = {
+    name,
+    short_name: input.shortName.trim() || name,
+    description: input.description.trim(),
+    booking_notice: input.bookingNotice.trim() || null,
+    active: input.active
+  };
+  const all = getCategories();
+  const table = getSupabase().from('service_categories');
+  let result;
+  if (id) {
+    result = await table.update(row).eq('id', id).select().single();
+  } else {
+    const base = slugify(name);
+    let newId = base;
+    for (let n = 2; all.some(c => c.id === newId); n++) newId = `${base}-${n}`;
+    const sortOrder = all.reduce((max, c) => Math.max(max, c.sortOrder ?? 0), 0) + 1;
+    result = await table.insert({ ...row, id: newId, sort_order: sortOrder }).select().single();
+  }
+  if (result.error) return { error: friendlyDbError(result.error) };
+  const saved = toCategory(result.data as Row);
+  cache.categories = cache.categories.some(c => c.id === saved.id)
+    ? cache.categories.map(c => (c.id === saved.id ? saved : c))
+    : [...cache.categories, saved];
+  changed();
+  return {};
+}
+
+/** Sobe (-1) ou desce (1) uma categoria na ordem do site. */
+export async function moveCategory(id: string, step: -1 | 1): Promise<{ error?: string }> {
+  const ids = swapOrder(cache.categories.map(c => c.id), id, step);
+  const reordered = ids.map((cid, i) => ({ ...cache.categories.find(c => c.id === cid)!, newOrder: i }));
+  for (const c of reordered.filter(c => c.sortOrder !== c.newOrder)) {
+    const { error } = await getSupabase().from('service_categories').update({ sort_order: c.newOrder }).eq('id', c.id);
+    if (error) return { error: friendlyDbError(error) };
+  }
+  cache.categories = reordered.map(({ newOrder, ...c }) => ({ ...c, sortOrder: newOrder }));
+  changed();
+  return {};
+}
+
+/** Apaga uma categoria vazia. Com serviços dentro (mesmo fora do site), o banco não deixa. */
+export async function deleteCategory(id: string): Promise<{ error?: string }> {
+  const { data, error } = await getSupabase().from('service_categories').delete().eq('id', id).select('id');
+  if (error?.code === '23503') {
+    return { error: 'Esta categoria ainda tem serviços. Mude os serviços de categoria ou apague-os antes, ou use "Ocultar do site".' };
+  }
+  if (error) return { error: friendlyDbError(error) };
+  if (!data?.length) return { error: 'A categoria não foi apagada. Atualize a página e tente de novo.' };
+  cache.categories = cache.categories.filter(c => c.id !== id);
+  changed();
+  return {};
+}
+
+// ═════════════════════════════════════════════
+// TEXTOS DO SITE (só administradora)
+// ═════════════════════════════════════════════
+
+export async function saveSiteTexts(texts: SiteTexts): Promise<{ error?: string }> {
+  const siteTexts = cleanSiteTexts(texts);
+  const { error } = await getSupabase().from('business_settings').update({ site_texts: siteTexts }).eq('id', 1).select('id').single();
+  if (error) return { error: friendlyDbError(error) };
+  setBusinessSettingsCache({ ...getBusinessSettings(), siteTexts: siteTexts as Record<string, string> });
   changed();
   return {};
 }
